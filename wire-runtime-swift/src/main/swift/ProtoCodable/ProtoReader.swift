@@ -165,7 +165,10 @@ public final class ProtoReader {
 
         guard state == .tag else {
             // After reading the previous value the state should have been set to `.tag`
-            fatalError("Unexpected call to nextTag. State is \(state).")
+            throw ProtoDecoder.Error.unexpectedFieldState(
+                expected: "tag",
+                actual: "\(state)"
+            )
         }
 
         let messageEnd = messageStack[token].messageEnd
@@ -533,7 +536,7 @@ public final class ProtoReader {
                 switch enumDecodingStrategy {
                 case .returnNil:
                     guard let tag = currentTag else {
-                        fatalError("The current tag was unexpectedly nil.")
+                        throw ProtoDecoder.Error.unexpectedNilTag
                     }
 
                     // We encountered an unknown enum value. Given the strategy is .returnNil, we'll add this value
@@ -701,7 +704,9 @@ public final class ProtoReader {
     /** Read an unknown field and store temporarily. The stored unknown fields will be returned from `decodeMessage` */
     public func readUnknownField(tag: UInt32) throws {
         guard let wireType = nextFieldWireType else {
-            fatalError("Calling readUnknownField outside of parsing a message.")
+            throw ProtoDecoder.Error.invalidDecodingState(
+                message: "Calling readUnknownField outside of parsing a message."
+            )
         }
         switch wireType {
         case .fixed32:
@@ -718,7 +723,7 @@ public final class ProtoReader {
             let value = try readVarint()
             try addUnknownField(tag: tag, value: value, encoding: .variable)
         case .startGroup, .endGroup:
-            fatalError("Groups are unsupported and shouldn't be our current wire type.")
+            throw ProtoDecoder.Error.unsupportedGroupField
         }
     }
 
@@ -726,7 +731,10 @@ public final class ProtoReader {
 
     func readBuffer() throws -> UnsafeRawBufferPointer {
         guard case let .lengthDelimited(length) = state else {
-            fatalError("Decoding field as length delimited when key was not LENGTH_DELIMITED")
+            throw ProtoDecoder.Error.unexpectedFieldState(
+                expected: "lengthDelimited",
+                actual: "\(state)"
+            )
         }
         state = .tag
 
@@ -736,7 +744,10 @@ public final class ProtoReader {
     /** Reads a `bytes` field value from the stream. The length is read from the stream prior to the actual data. */
     func readData() throws -> Data {
         guard case let .lengthDelimited(length) = state else {
-            fatalError("Decoding field as length delimited when key was not LENGTH_DELIMITED")
+            throw ProtoDecoder.Error.unexpectedFieldState(
+                expected: "lengthDelimited",
+                actual: "\(state)"
+            )
         }
         state = .tag
 
@@ -967,7 +978,7 @@ public final class ProtoReader {
         var rawValue: Int32?
 
         guard let startTag = currentTag else {
-            fatalError("Decoding enum map but current tag is not set.")
+            throw ProtoDecoder.Error.unexpectedNilTag
         }
 
         let token = try beginMessage()

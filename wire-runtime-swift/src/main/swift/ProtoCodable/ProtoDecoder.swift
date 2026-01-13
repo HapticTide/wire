@@ -62,6 +62,9 @@ public final class ProtoDecoder {
         case unknownEnumString(type: Any.Type, string: String)
         case unterminatedGroup(fieldNumber: UInt32)
         case unexpectedFieldState(expected: String, actual: String)
+        case unexpectedNilTag
+        case invalidDecodingState(message: String)
+        case unsupportedGroupField
 
         var localizedDescription: String {
             switch self {
@@ -111,6 +114,12 @@ public final class ProtoDecoder {
                 return "The group with field number \(fieldNumber) has no matching end-group key."
             case let .unexpectedFieldState(expected, actual):
                 return "Unexpected field state. Expected \(expected), but was \(actual)."
+            case .unexpectedNilTag:
+                return "The current tag was unexpectedly nil."
+            case let .invalidDecodingState(message):
+                return "Invalid decoding state: \(message)"
+            case .unsupportedGroupField:
+                return "Groups are unsupported and shouldn't be the current wire type."
             }
         }
     }
