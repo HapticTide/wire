@@ -745,21 +745,36 @@ public final class ProtoReader {
 
     /** Reads a 32-bit little-endian integer from the stream.  */
     func readFixed32() throws -> UInt32 {
-        precondition(state == .fixed32 || state == .packedValue)
+        guard state == .fixed32 || state == .packedValue else {
+            throw ProtoDecoder.Error.unexpectedFieldState(
+                expected: "fixed32 or packedValue",
+                actual: "\(state)"
+            )
+        }
         state = .tag
         return try buffer.readFixed32()
     }
 
     /** Reads a 64-bit little-endian integer from the stream.  */
     func readFixed64() throws -> UInt64 {
-        precondition(state == .fixed64 || state == .packedValue)
+        guard state == .fixed64 || state == .packedValue else {
+            throw ProtoDecoder.Error.unexpectedFieldState(
+                expected: "fixed64 or packedValue",
+                actual: "\(state)"
+            )
+        }
         state = .tag
         return try buffer.readFixed64()
     }
 
     /** Reads a raw varint up to 64 bits in length from the stream.  */
     func readVarint() throws -> UInt64 {
-        precondition(state == .varint || state == .packedValue)
+        guard state == .varint || state == .packedValue else {
+            throw ProtoDecoder.Error.unexpectedFieldState(
+                expected: "varint or packedValue",
+                actual: "\(state)"
+            )
+        }
         state = .tag
 
         return try buffer.readVarint()
